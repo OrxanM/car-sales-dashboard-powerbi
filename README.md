@@ -1,5 +1,5 @@
 # Car Sales Dashboard (Power BI)
-1. Download the CSV from [Kaggle](https://www.kaggle.com/datasets/syedanwarafridi/vehicle-sales-data), create a `data` folder next to `photos` and put the file there.
+
 How do US used-car auction prices compare with market value (MMR, the Manheim Market Report)?
 
 **Findings** (552,794 sales, Jan 2014 to Jul 2015)
@@ -39,7 +39,7 @@ Brand spellings and 87 body names are merged into one name per brand and 9 body 
 
 ## Open it
 
-1. Download the CSV from [Kaggle](https://www.kaggle.com/datasets/syedanwarafridi/vehicle-sales-data) and put it in the `data` folder, next to `photos`.
+1. Download the CSV from [Kaggle](https://www.kaggle.com/datasets/syedanwarafridi/vehicle-sales-data), create a `data` folder next to `photos` and put the file there.
 2. Open `Car_Sales_Dashboard.pbip` in Power BI Desktop.
 3. Set the `DataFilePath` parameter to the full path of the CSV (Transform data > Edit parameters). The report also finds the photos from this path.
 4. Select **Refresh**.
