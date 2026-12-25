@@ -51,3 +51,7 @@ Brand spellings and 87 body names are merged into one name per brand and 9 body 
 ## Photo credits
 
 Photos come from Wikimedia Commons under open licences and were cropped and resized. Authors, licences and links are in [photos/CREDITS.md](photos/CREDITS.md).
+
+## License
+
+The report, DAX and Power Query code are my own work, shared for viewing as a portfolio project. Photos keep their original licences, listed in [photos/CREDITS.md](photos/CREDITS.md). The dataset is not included.
