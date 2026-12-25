@@ -1,0 +1,70 @@
+/// Brand and model of each vehicle
+table Vehicle
+	lineageTag: 04195e68-74e8-43ac-a877-4fab6e0db9a6
+
+	column 'Vehicle Key'
+		dataType: string
+		isHidden
+		isKey
+		lineageTag: 2e09a92a-3972-4451-89e4-991b7e6022a8
+		summarizeBy: none
+		sourceColumn: Vehicle Key
+
+	column Brand
+		dataType: string
+		lineageTag: 96c5d874-9ca4-4a29-9cd1-ba2f084e8175
+		summarizeBy: none
+		sourceColumn: Brand
+
+	column Model
+		dataType: string
+		lineageTag: e529ecfe-8839-4447-bbee-51dc53a98413
+		summarizeBy: none
+		sourceColumn: Model
+
+	/// Brand and model, e.g. Ford F-150
+	column 'Car Model'
+		dataType: string
+		lineageTag: 98fbd9cb-47bf-4b64-9f96-89a3522a7f57
+		summarizeBy: none
+		sourceColumn: Car Model
+
+	/// WebP photo as Base64, for the 50 best-selling models; blank for the rest
+	column Photo
+		dataType: string
+		isHidden
+		lineageTag: 8bf47e0d-8bbc-4b59-96d6-802d59f0f600
+		summarizeBy: none
+		sourceColumn: Photo
+
+	/// Author and license of the photo
+	column 'Photo Credit'
+		dataType: string
+		lineageTag: 8383573b-8f77-44be-94c3-62ee9e1104b6
+		summarizeBy: none
+		sourceColumn: Photo Credit
+
+	partition Vehicle = m
+		mode: import
+		source =
+				let
+				    // Several spellings per model: keep the most common one
+				    Counted = Table.Group(SalesClean, {"Vehicle Key", "Brand", "Model"}, {{"Rows", Table.RowCount, Int64.Type}}),
+				    Sorted = Table.Buffer(Table.Sort(Counted, {{"Rows", Order.Descending}, {"Model", Order.Ascending}})),
+				    OnePerKey = Table.Distinct(Sorted, {"Vehicle Key"}),
+				    AddCarModel = Table.AddColumn(OnePerKey, "Car Model", each if [Brand] = "Unknown" and [Model] = "Unknown" then "Unknown" else [Brand] & " " & [Model], type text),
+				
+				    // Photos sit next to the data folder: photos\credits.csv lists one file per model
+				    PhotoFolder = Text.BeforeDelimiter(DataFilePath, "\data\", {0, RelativePosition.FromEnd}) & "\photos\",
+				    Credits = Table.PromoteHeaders(Csv.Document(File.Contents(PhotoFolder & "credits.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv])),
+				    AddPhoto = Table.AddColumn(Credits, "Photo", each Binary.ToText(File.Contents(PhotoFolder & [file]), BinaryEncoding.Base64), type text),
+				    AddCredit = Table.AddColumn(AddPhoto, "Photo Credit", each [author] & ", " & [license], type text),
+				    PhotoList = Table.Buffer(Table.SelectColumns(AddCredit, {"vehicle_key", "Photo", "Photo Credit"})),
+				    Joined = Table.NestedJoin(AddCarModel, {"Vehicle Key"}, PhotoList, {"vehicle_key"}, "Photos", JoinKind.LeftOuter),
+				    Expanded = Table.ExpandTableColumn(Joined, "Photos", {"Photo", "Photo Credit"}),
+				    Result = Table.SelectColumns(Expanded, {"Vehicle Key", "Brand", "Model", "Car Model", "Photo", "Photo Credit"})
+				in
+				    Result
+
+	annotation PBI_ResultType = Table
+

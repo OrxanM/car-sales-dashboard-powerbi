@@ -1,0 +1,297 @@
+/// All report measures
+table _Measures
+	lineageTag: 817bdd79-30bc-4094-9dec-9a678d9b7646
+
+	/// Number of vehicles sold
+	measure 'Vehicles Sold' = COUNTROWS ( Sales )
+		displayFolder: 1. Key figures
+		lineageTag: e0f010da-2841-4474-b79c-da6f12851113
+
+		formatStringDefinition = """" & FORMAT ( SELECTEDMEASURE (), "#,0", "en-US" ) & """"
+
+	/// Average sale price
+	measure 'Avg Sale Price' = AVERAGE ( Sales[Sale Price] )
+		displayFolder: 1. Key figures
+		lineageTag: 5a28ba0c-3ee8-416a-9a11-0b09de7e6dba
+
+		formatStringDefinition = """" & FORMAT ( SELECTEDMEASURE (), "\$#,0", "en-US" ) & """"
+
+	/// Average Manheim Market Report value
+	measure 'Avg MMR' = AVERAGE ( Sales[MMR] )
+		displayFolder: 1. Key figures
+		lineageTag: 97d808f2-74f8-4f94-9a35-817293482c65
+
+		formatStringDefinition = """" & FORMAT ( SELECTEDMEASURE (), "\$#,0", "en-US" ) & """"
+
+	/// Total sale price against total MMR. Positive: sold above market value
+	measure 'Sale Price vs MMR' =
+			VAR Price = SUM ( Sales[Sale Price] )
+			VAR Market = SUM ( Sales[MMR] )
+			RETURN
+			    IF ( Market > 0, DIVIDE ( Price, Market ) - 1 )
+		displayFolder: 1. Key figures
+		lineageTag: f126c19f-8865-4370-bc3a-f1c8f1c3df31
+
+		formatStringDefinition = """" & SUBSTITUTE ( FORMAT ( SELECTEDMEASURE (), "+0.0%;-0.0%;0.0%", "en-US" ), "-", "−" ) & """"
+
+	/// Page 1 headline, rewritten for the current filters
+	measure 'Headline Overview' =
+			VAR TopBrands =
+			    TOPN ( 7, FILTER ( VALUES ( Vehicle[Brand] ), Vehicle[Brand] <> "Unknown" && [Vehicles Sold] > 0 ), [Vehicles Sold], DESC )
+			VAR Scored = ADDCOLUMNS ( TopBrands, "@Diff", [Sale Price vs MMR] )
+			VAR Best = TOPN ( 1, Scored, [@Diff], DESC, Vehicle[Brand], ASC )
+			VAR BestBrand = MAXX ( Best, Vehicle[Brand] )
+			VAR BestDiff = MAXX ( Best, [@Diff] )
+			VAR Pct = FORMAT ( ABS ( BestDiff ), "0.0%", "en-US" )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISEMPTY ( TopBrands ), "No sales match these filters",
+			        Pct = "0.0%", BestBrand & " sells at market value",
+			        BestDiff > 0, BestBrand & " sells " & Pct & " above market value",
+			        COUNTROWS ( TopBrands ) = 1, BestBrand & " sells " & Pct & " below market value",
+			        "All top brands sell below market value"
+			    )
+		displayFolder: 2. Headlines
+		lineageTag: 71a17343-18c7-4e52-8479-8a53ee73559d
+
+	/// Page 1 subtitle with the period covered
+	measure 'Subtitle Overview' =
+			VAR FirstSale = CALCULATE ( MIN ( Sales[Sale Date] ), REMOVEFILTERS () )
+			VAR LastSale = CALCULATE ( MAX ( Sales[Sale Date] ), REMOVEFILTERS () )
+			RETURN
+			    "US used-car auctions, " & FORMAT ( FirstSale, "mmm yyyy", "en-US" ) & " to " & FORMAT ( LastSale, "mmm yyyy", "en-US" )
+			        & ". MMR (Manheim Market Report) estimates wholesale value"
+		displayFolder: 2. Headlines
+		lineageTag: 6006a697-cab9-4ed0-ba4c-c3595d689a89
+
+	/// First mileage band whose average price is at most half of the 0–20K band
+	measure 'Halving Band Key' =
+			VAR Bands =
+			    ADDCOLUMNS (
+			        FILTER ( ALL ( 'Mileage Band' ), 'Mileage Band'[Mileage Band Key] > 0 ),
+			        "@Price", CALCULATE ( [Avg Sale Price] )
+			    )
+			VAR StartPrice = MAXX ( FILTER ( Bands, 'Mileage Band'[Mileage Band Key] = 1 ), [@Price] )
+			RETURN
+			    MINX (
+			        FILTER ( Bands, NOT ISBLANK ( [@Price] ) && [@Price] <= StartPrice / 2 ),
+			        'Mileage Band'[Mileage Band Key]
+			    )
+		formatString: 0
+		displayFolder: 2. Headlines
+		lineageTag: 0e2eddc7-855b-4541-8214-0243c43ff60f
+
+	/// Page 2 headline, rewritten for the current filters
+	measure 'Headline Price Drivers' =
+			VAR HalfKey = [Halving Band Key]
+			VAR Band = LOOKUPVALUE ( 'Mileage Band'[Mileage Band], 'Mileage Band'[Mileage Band Key], HalfKey )
+			VAR Prefix = IF ( HASONEVALUE ( Vehicle[Car Model] ), VALUES ( Vehicle[Car Model] ) & ": average", "Average" )
+			RETURN
+			    IF (
+			        ISBLANK ( HalfKey ),
+			        Prefix & " price by mileage and model",
+			        Prefix & " price halves by " & IF ( HalfKey = 7, "120K+", Band & "K" ) & " miles"
+			    )
+		displayFolder: 2. Headlines
+		lineageTag: 104823fb-4ad8-40af-9fde-12a274388a38
+
+	/// Model clicked in the table; the best seller when none is clicked
+	measure 'Selected Model' =
+			VAR TopSeller =
+			    TOPN ( 1, FILTER ( VALUES ( Vehicle[Car Model] ), [Vehicles Sold] > 0 && Vehicle[Car Model] <> "Unknown" ), [Vehicles Sold], DESC, Vehicle[Car Model], ASC )
+			RETURN
+			    IF ( HASONEVALUE ( Vehicle[Car Model] ), VALUES ( Vehicle[Car Model] ), MAXX ( TopSeller, Vehicle[Car Model] ) )
+		displayFolder: 3. Model card
+		lineageTag: ab925cf4-634a-4d68-8a6f-7927d68277e5
+
+	/// Vehicles Sold of the selected model
+	measure 'Model Sold' =
+			VAR Picked = [Selected Model]
+			RETURN
+			    CALCULATE ( [Vehicles Sold], KEEPFILTERS ( Vehicle[Car Model] = Picked ) )
+		displayFolder: 3. Model card
+		lineageTag: ef621a28-3ce6-4fee-beca-e23f29568196
+
+		formatStringDefinition = """" & FORMAT ( SELECTEDMEASURE (), "#,0", "en-US" ) & """"
+
+	/// Avg Sale Price of the selected model
+	measure 'Model Avg Price' =
+			VAR Picked = [Selected Model]
+			RETURN
+			    CALCULATE ( [Avg Sale Price], KEEPFILTERS ( Vehicle[Car Model] = Picked ) )
+		displayFolder: 3. Model card
+		lineageTag: 87f03e2a-7b8f-4c29-b3be-891055ae46e3
+
+		formatStringDefinition = """" & FORMAT ( SELECTEDMEASURE (), "\$#,0", "en-US" ) & """"
+
+	/// Avg MMR of the selected model
+	measure 'Model Avg MMR' =
+			VAR Picked = [Selected Model]
+			RETURN
+			    CALCULATE ( [Avg MMR], KEEPFILTERS ( Vehicle[Car Model] = Picked ) )
+		displayFolder: 3. Model card
+		lineageTag: e4a572a7-04b2-4e59-8a85-97746d651e74
+
+		formatStringDefinition = """" & FORMAT ( SELECTEDMEASURE (), "\$#,0", "en-US" ) & """"
+
+	/// Sale Price vs MMR of the selected model
+	measure 'Model vs MMR' =
+			VAR Picked = [Selected Model]
+			RETURN
+			    CALCULATE ( [Sale Price vs MMR], KEEPFILTERS ( Vehicle[Car Model] = Picked ) )
+		displayFolder: 3. Model card
+		lineageTag: 6087a3e1-ba7e-4941-995e-8c946d5f9909
+
+		formatStringDefinition = """" & SUBSTITUTE ( FORMAT ( SELECTEDMEASURE (), "+0.0%;-0.0%;0.0%", "en-US" ), "-", "−" ) & """"
+
+	/// Badge text on the model card
+	measure 'Model Badge' =
+			VAR Diff = [Model vs MMR]
+			RETURN
+			    IF ( NOT ISBLANK ( Diff ), SUBSTITUTE ( FORMAT ( Diff, "+0.0%;-0.0%;0.0%", "en-US" ), "-", "−" ) & " vs MMR" )
+		displayFolder: 3. Model card
+		lineageTag: 7d861a10-6d94-4354-8c0a-6eebed04d989
+
+	/// Orange above market, blue below
+	measure 'Model Badge Text Color' = IF ( [Model vs MMR] > 0, "#A84300", "#1746C7" )
+		displayFolder: 4. Colors
+		lineageTag: 51cbcc6f-76e4-47aa-99fe-ee65ed66bb41
+
+	/// Orange tint above market, blue tint below
+	measure 'Model Badge Fill' = IF ( [Model vs MMR] > 0, "#FFE6D1", "#E0E9FF" )
+		displayFolder: 4. Colors
+		lineageTag: 009bb756-482f-4165-b632-dc205265d5df
+
+	/// Orange above market, blue below
+	measure 'vs MMR Color' = IF ( [Sale Price vs MMR] > 0, "#A84300", "#1746C7" )
+		displayFolder: 4. Colors
+		lineageTag: ce80cd30-970c-4379-93ff-66ae1cf85052
+
+	/// Dark for the first band and the band where price has halved
+	measure 'Mileage Bar Color' =
+			VAR Band = SELECTEDVALUE ( 'Mileage Band'[Mileage Band Key] )
+			RETURN
+			    IF ( Band = 1 || Band = [Halving Band Key], "#2563EB", "#92B6FB" )
+		displayFolder: 4. Colors
+		lineageTag: b45966bc-4921-4418-a0b0-7373f08f5847
+
+	/// One row of the brand panel: name, diverging bar and value
+	measure 'Brand Row SVG' =
+			VAR Diff = [Sale Price vs MMR]
+			VAR Shown = ADDCOLUMNS ( ALLSELECTED ( Vehicle[Brand] ), "@Diff", [Sale Price vs MMR] )
+			VAR High = MAXX ( Shown, [@Diff] )
+			VAR Low = MINX ( Shown, [@Diff] )
+			VAR AxisMax = MAX ( 0.01, MAX ( ABS ( High ), ABS ( Low ) ) )
+			VAR IsKey = Diff = High || Diff = Low
+			VAR ColorTop = IF ( Diff > 0, IF ( IsKey, "%23FF9A45", "%23FFCB9C" ), IF ( IsKey, "%234C86FF", "%23A9C6FF" ) )
+			VAR ColorBottom = IF ( Diff > 0, IF ( IsKey, "%23F05F00", "%23FFAA66" ), IF ( IsKey, "%231746C7", "%237BA4F7" ) )
+			VAR BarWidth = MAX ( 6, ABS ( Diff ) / AxisMax * 240 )
+			VAR EndX = FORMAT ( 354 + SIGN ( Diff ) * BarWidth, "0.0", "en-US" )
+			VAR CornerX = FORMAT ( 354 + SIGN ( Diff ) * ( BarWidth - 6 ), "0.0", "en-US" )
+			VAR Bar = "<path d='M354 7H" & CornerX & "Q" & EndX & " 7 " & EndX & " 13V37Q" & EndX & " 43 " & CornerX & " 43H354Z' fill='url(%23g)' filter='url(%23s)'/>"
+			VAR BrandName = SELECTEDVALUE ( Vehicle[Brand] )
+			VAR FontWeight = IF ( IsKey, "700", "500" )
+			VAR PctSize = IF ( IsKey, "22", "16" )
+			VAR Pct = SUBSTITUTE ( FORMAT ( Diff, "+0.0%;-0.0%;0.0%", "en-US" ), "-", "−" )
+			VAR PctText = SUBSTITUTE ( Pct, "%", "%25" )
+			VAR TextStyle = "font-family='Inter, Segoe UI, sans-serif' font-weight='" & FontWeight & "' fill='%23101A45'"
+			RETURN
+			    IF (
+			        NOT ISBLANK ( Diff ),
+			        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='688' height='56' viewBox='0 0 688 56'>"
+			        & "<defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='" & ColorTop & "'/><stop offset='1' stop-color='" & ColorBottom & "'/></linearGradient>"
+			        & "<filter id='s' x='-10%25' y='-20%25' width='120%25' height='170%25'><feDropShadow dx='0' dy='4' stdDeviation='4' flood-color='%23101A45' flood-opacity='0.22'/></filter></defs>"
+			        & "<text x='0' y='31' font-size='16' " & TextStyle & ">" & BrandName & "</text>"
+			        & Bar & "<path d='M354 0V56' stroke='%238794AB'/>"
+			        & "<text x='686' y='" & IF ( IsKey, "33", "31" ) & "' text-anchor='end' font-size='" & PctSize & "' " & TextStyle & ">" & PctText & "</text></svg>"
+			    )
+		displayFolder: 5. SVG
+		lineageTag: 0685f75a-528f-46c3-9771-fbbddc9bd2a2
+		dataCategory: ImageUrl
+
+	/// One row of the body type panel: silhouette, name, value and diverging bar
+	measure 'Body Type Row SVG' =
+			VAR Diff = [Sale Price vs MMR]
+			VAR Shown = ADDCOLUMNS ( ALLSELECTED ( 'Body Type'[Body Type] ), "@Diff", [Sale Price vs MMR] )
+			VAR High = MAXX ( Shown, [@Diff] )
+			VAR Low = MINX ( Shown, [@Diff] )
+			VAR AxisMax = MAX ( 0.01, MAX ( ABS ( High ), ABS ( Low ) ) )
+			VAR IsKey = Diff = High || Diff = Low
+			VAR ColorTop = IF ( Diff > 0, IF ( IsKey, "%23FF9A45", "%23FFCB9C" ), IF ( IsKey, "%234C86FF", "%23A9C6FF" ) )
+			VAR ColorBottom = IF ( Diff > 0, IF ( IsKey, "%23F05F00", "%23FFAA66" ), IF ( IsKey, "%231746C7", "%237BA4F7" ) )
+			VAR BarWidth = MAX ( 4, ABS ( Diff ) / AxisMax * 172 )
+			VAR EndX = FORMAT ( 180 + SIGN ( Diff ) * BarWidth, "0.0", "en-US" )
+			VAR CornerX = FORMAT ( 180 + SIGN ( Diff ) * ( BarWidth - 4 ), "0.0", "en-US" )
+			VAR Bar = "<path d='M180 42H" & CornerX & "Q" & EndX & " 42 " & EndX & " 46V56Q" & EndX & " 60 " & CornerX & " 60H180Z' fill='url(%23g)' filter='url(%23s)'/>"
+			VAR BodyName = SELECTEDVALUE ( 'Body Type'[Body Type] )
+			VAR CarPath = SELECTEDVALUE ( 'Body Type'[Silhouette] )
+			VAR CarColor = IF ( Diff > 0, "%23F26A0A", "%232563EB" )
+			VAR FontWeight = IF ( IsKey, "700", "500" )
+			VAR Pct = SUBSTITUTE ( FORMAT ( Diff, "+0.0%;-0.0%;0.0%", "en-US" ), "-", "−" )
+			VAR PctText = SUBSTITUTE ( Pct, "%", "%25" )
+			VAR TextStyle = "font-family='Inter, Segoe UI, sans-serif' font-size='15' font-weight='" & FontWeight & "' fill='%23101A45'"
+			RETURN
+			    IF (
+			        NOT ISBLANK ( Diff ),
+			        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='360' height='72' viewBox='0 0 360 72'>"
+			        & "<defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='" & ColorTop & "'/><stop offset='1' stop-color='" & ColorBottom & "'/></linearGradient>"
+			        & "<filter id='s' x='-10%25' y='-20%25' width='120%25' height='170%25'><feDropShadow dx='0' dy='4' stdDeviation='4' flood-color='%23101A45' flood-opacity='0.22'/></filter></defs>"
+			        & "<g transform='translate(0 6) scale(1.25)'><path d='" & CarPath & "' fill='" & CarColor & "'/><circle cx='9' cy='15.5' r='3' fill='%2314213D' stroke='%23FFFFFF' stroke-width='1.5'/><circle cx='27' cy='15.5' r='3' fill='%2314213D' stroke='%23FFFFFF' stroke-width='1.5'/></g>"
+			        & "<text x='57' y='24' " & TextStyle & ">" & BodyName & "</text>"
+			        & "<text x='358' y='24' text-anchor='end' " & TextStyle & ">" & PctText & "</text>"
+			        & Bar & "<path d='M180 42V60' stroke='%238794AB'/></svg>"
+			    )
+		displayFolder: 5. SVG
+		lineageTag: 819f63e5-cb28-43b9-be37-daebfb4461a7
+		dataCategory: ImageUrl
+
+	/// Photo of the selected model, or a silhouette of its most common body type when there is no photo
+	measure 'Model Image SVG' =
+			VAR Picked = [Selected Model]
+			VAR MainBody =
+			    TOPN (
+			        1,
+			        FILTER ( ALL ( 'Body Type' ), 'Body Type'[Body Type] <> "Unknown" ),
+			        CALCULATE ( [Vehicles Sold], Vehicle[Car Model] = Picked ), DESC,
+			        'Body Type'[Body Type], ASC
+			    )
+			VAR CarPath = MAXX ( MainBody, 'Body Type'[Silhouette] )
+			VAR Photo = MAXX ( FILTER ( ALL ( Vehicle ), Vehicle[Car Model] = Picked ), Vehicle[Photo] )
+			VAR Credit = MAXX ( FILTER ( ALL ( Vehicle ), Vehicle[Car Model] = Picked ), Vehicle[Photo Credit] )
+			VAR PhotoSvg =
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='156' viewBox='0 0 400 156'>"
+			        & "<defs><clipPath id='c'><rect width='400' height='156' rx='12'/></clipPath><linearGradient id='f' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23101A45' stop-opacity='0'/><stop offset='1' stop-color='%23101A45' stop-opacity='0.75'/></linearGradient></defs>"
+			        & "<g clip-path='url(%23c)'><image width='400' height='156' preserveAspectRatio='xMidYMid slice' href='data:image/webp;base64," & Photo & "'/><rect y='116' width='400' height='40' fill='url(%23f)'/></g>"
+			        & "<text x='12' y='147' font-family='Inter, Segoe UI, sans-serif' font-size='10' fill='%23FFFFFF'>Example photo: " & Credit & "</text></svg>"
+			VAR CarColor = IF ( [Model vs MMR] > 0, "%23F26A0A", "%232563EB" )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( Picked ), BLANK (),
+			        NOT ISBLANK ( Photo ), PhotoSvg,
+			        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='156' viewBox='0 0 400 156'>"
+			        & "<defs><linearGradient id='p' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23E3EBFF'/><stop offset='1' stop-color='%23B9CCFF'/></linearGradient></defs>"
+			        & "<rect width='400' height='156' rx='12' fill='url(%23p)'/><g transform='translate(83 13) scale(6.5)'>"
+			        & "<ellipse cx='18' cy='18.6' rx='16' ry='0.9' fill='%23101A45' opacity='0.18'/><path d='" & CarPath & "' fill='" & CarColor & "'/>"
+			        & "<circle cx='9' cy='15.5' r='3' fill='%23101A45' stroke='%23FFFFFF' stroke-width='0.8'/><circle cx='27' cy='15.5' r='3' fill='%23101A45' stroke='%23FFFFFF' stroke-width='0.8'/></g></svg>"
+			    )
+		displayFolder: 5. SVG
+		lineageTag: 29609199-0885-48ca-b11b-873e0282599c
+		dataCategory: ImageUrl
+
+	column Value
+		dataType: string
+		isHidden
+		lineageTag: 9e35e078-19fc-4a49-95bf-3b6f0b5f3dc3
+		summarizeBy: none
+		sourceColumn: Value
+
+	partition _Measures = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [Value = text], {})
+				in
+				    Source
+

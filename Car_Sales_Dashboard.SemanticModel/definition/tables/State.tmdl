@@ -1,0 +1,66 @@
+/// US states and Puerto Rico
+table State
+	lineageTag: eb9f5f27-7c1b-468e-b31f-9a0f9e6a2214
+
+	column 'State Code'
+		dataType: string
+		isHidden
+		isKey
+		lineageTag: 4628a6cb-d801-432e-8d81-a0d29b47798c
+		summarizeBy: none
+		sourceColumn: State Code
+
+	column State
+		dataType: string
+		lineageTag: b2976754-dd22-4a06-903a-9414ab26bdb2
+		summarizeBy: none
+		sourceColumn: State
+
+	partition State = m
+		mode: import
+		source =
+				let
+				    Source = #table(
+				        type table [State Code = text, State = text],
+				        {
+				            {"AL", "Alabama"},
+				            {"AZ", "Arizona"},
+				            {"CA", "California"},
+				            {"CO", "Colorado"},
+				            {"FL", "Florida"},
+				            {"GA", "Georgia"},
+				            {"HI", "Hawaii"},
+				            {"IL", "Illinois"},
+				            {"IN", "Indiana"},
+				            {"LA", "Louisiana"},
+				            {"MA", "Massachusetts"},
+				            {"MD", "Maryland"},
+				            {"MI", "Michigan"},
+				            {"MN", "Minnesota"},
+				            {"MO", "Missouri"},
+				            {"MS", "Mississippi"},
+				            {"NC", "North Carolina"},
+				            {"NE", "Nebraska"},
+				            {"NJ", "New Jersey"},
+				            {"NM", "New Mexico"},
+				            {"NV", "Nevada"},
+				            {"NY", "New York"},
+				            {"OH", "Ohio"},
+				            {"OK", "Oklahoma"},
+				            {"OR", "Oregon"},
+				            {"PA", "Pennsylvania"},
+				            {"PR", "Puerto Rico"},
+				            {"SC", "South Carolina"},
+				            {"TN", "Tennessee"},
+				            {"TX", "Texas"},
+				            {"UT", "Utah"},
+				            {"VA", "Virginia"},
+				            {"WA", "Washington"},
+				            {"WI", "Wisconsin"}
+				        }
+				    )
+				in
+				    Source
+
+	annotation PBI_ResultType = Table
+

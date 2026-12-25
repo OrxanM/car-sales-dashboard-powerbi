@@ -1,0 +1,41 @@
+{
+  "name": "VehicleSales",
+  "dataColors": [
+    "#2563EB",
+    "#FF7A1A",
+    "#1746C7",
+    "#92B6FB",
+    "#A84300",
+    "#FFAA66",
+    "#52607A",
+    "#101A45"
+  ],
+  "foreground": "#101A45",
+  "background": "#FFFFFF",
+  "tableAccent": "#2563EB",
+  "good": "#F26A0A",
+  "neutral": "#8794AB",
+  "bad": "#2563EB",
+  "textClasses": {
+    "label": {
+      "fontFace": "'Inter', 'Segoe UI', sans-serif",
+      "color": "#101A45",
+      "fontSize": 10
+    },
+    "title": {
+      "fontFace": "'Inter', 'Segoe UI', sans-serif",
+      "color": "#101A45",
+      "fontSize": 13
+    },
+    "callout": {
+      "fontFace": "'Space Grotesk', 'Inter', 'Segoe UI', sans-serif",
+      "color": "#101A45",
+      "fontSize": 22
+    },
+    "header": {
+      "fontFace": "'Inter', 'Segoe UI', sans-serif",
+      "color": "#101A45",
+      "fontSize": 11
+    }
+  }
+}

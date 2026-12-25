@@ -1,0 +1,100 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 872.86527734608171,
+            "y": 178.35292731758511
+          },
+          "nodeIndex": "_Measures",
+          "nodeLineageTag": "04e254f1-af8e-4b0b-aab2-4b5f781e08da",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 638.86527734608171,
+            "y": 298.72934951456836
+          },
+          "nodeIndex": "Body Type",
+          "nodeLineageTag": "1d60364b-8de2-45cf-b81d-412b4e2ccad9",
+          "size": {
+            "height": 128,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 299.4655186526727,
+            "y": -50
+          },
+          "nodeIndex": "Mileage Band",
+          "nodeLineageTag": "8adf2287-42f8-45d5-accb-eb1929fed927",
+          "size": {
+            "height": 128,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 338.10503400155665,
+            "y": 130.54795396516545
+          },
+          "nodeIndex": "Sales",
+          "nodeLineageTag": "bdb839f3-df04-4724-a6f5-a4ab267966c6",
+          "size": {
+            "height": 296,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 416.42405994539371,
+            "y": 478.70585463517023
+          },
+          "nodeIndex": "State",
+          "nodeLineageTag": "f036fd7f-25a4-477c-9ee3-1eede72157cd",
+          "size": {
+            "height": 128,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 50,
+            "y": 130.20985955926039
+          },
+          "nodeIndex": "Vehicle",
+          "nodeLineageTag": "141262dd-faa2-4251-adbd-64561ea7e0ad",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "All tables",
+      "zoomValue": 100,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "All tables",
+  "defaultDiagram": "All tables"
+}

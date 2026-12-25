@@ -1,0 +1,43 @@
+/// Body types, with a side-view silhouette for each
+table 'Body Type'
+	lineageTag: f839a5d5-a8c7-4c68-a1d2-96e6437f2a77
+
+	column 'Body Type'
+		dataType: string
+		isKey
+		lineageTag: b94847e0-8415-496a-85ad-4bf0512273ab
+		summarizeBy: none
+		sourceColumn: Body Type
+
+	/// SVG path (36 x 20 grid) used by the SVG measures
+	column Silhouette
+		dataType: string
+		isHidden
+		lineageTag: 6cd46fae-69e8-4a6b-a350-d5ed10251093
+		summarizeBy: none
+		sourceColumn: Silhouette
+
+	partition 'Body Type' = m
+		mode: import
+		source =
+				let
+				    Source = #table(
+				        type table [Body Type = text, Silhouette = text],
+				        {
+				            {"Sedan", "M2 15V10L9 8L13 3H22L27 8L34 10V15Z"},
+				            {"SUV", "M2 15V8L7 7L11 2H31L33 8V15Z"},
+				            {"Pickup", "M2 15V9L7 8L10 3H18V8H34V15Z"},
+				            {"Hatchback", "M3 15V10L9 8L14 3H25L32 8V15Z"},
+				            {"Minivan", "M2 15V10L10 2H31L34 6V15Z"},
+				            {"Coupe", "M2 15V10L10 8L15 4H21L29 8L34 10V15Z"},
+				            {"Wagon", "M2 15V10L9 8L13 3H31L34 9V15Z"},
+				            {"Convertible", "M2 15V10L10 8L13 5L14 8H27L34 10V15Z"},
+				            {"Van", "M2 15V9L6 7L9 2H34V15Z"},
+				            {"Unknown", "M2 15V10L9 8L13 3H22L27 8L34 10V15Z"}
+				        }
+				    )
+				in
+				    Source
+
+	annotation PBI_ResultType = Table
+

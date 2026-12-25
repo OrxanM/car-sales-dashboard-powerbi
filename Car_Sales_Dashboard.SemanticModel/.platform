@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Car_Sales_Dashboard"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "50b3216d-9d72-49b7-9d28-fbabbb576d54"
+  }
+}

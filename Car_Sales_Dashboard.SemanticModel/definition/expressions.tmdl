@@ -1,0 +1,65 @@
+/// Full path of car_prices.csv. Change it here if the project folder moves.
+expression DataFilePath = "C:\Users\user\Documents\05-Projects\Power BI Portfolio\Car_Sales_Dashboard\data\car_prices.csv" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 4e8a75b8-b9ae-4f68-bb27-055af23d32af
+
+	annotation PBI_ResultType = Text
+
+/// Cleaned auction records. Not loaded; Sales and Vehicle are built from it.
+expression SalesClean =
+		let
+		    // Raw CSV: 558,837 rows, 16 columns
+		    Source = Csv.Document(File.Contents(DataFilePath), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+		    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+		    Kept = Table.SelectColumns(Headers, {"year", "make", "model", "body", "state", "odometer", "mmr", "sellingprice", "saledate"}),
+		
+		    // "Tue Dec 16 2014 12:30:00 GMT-0800 (PST)" -> 2014-12-16.
+		    // Rows whose columns are shifted, or that have no sale date, fail here and are dropped.
+		    ParsedDate = Table.TransformColumns(Kept, {{"saledate", each try Date.FromText(Text.Middle(_, 4, 11), [Format = "MMM dd yyyy", Culture = "en-US"]) otherwise null, type nullable date}}),
+		    WithDate = Table.SelectRows(ParsedDate, each [saledate] <> null),
+		    Blanks = Table.ReplaceValue(WithDate, "", null, Replacer.ReplaceValue, {"make", "model", "body", "odometer", "mmr", "sellingprice"}),
+		    Typed = Table.TransformColumnTypes(Blanks, {{"year", Int64.Type}, {"odometer", Int64.Type}, {"mmr", type number}, {"sellingprice", type number}}, "en-US"),
+		
+		    // US auctions only: Canadian provinces are out of scope (about 1% of rows)
+		    UsOnly = Table.SelectRows(Typed, each not List.Contains({"on", "qc", "ab", "ns"}, [state])),
+		
+		    // Typing errors: sale price more than 10x above or below MMR (e.g. a Ford Escape at $230,000)
+		    ValidPrice = Table.SelectRows(UsOnly, each [mmr] <> null and [sellingprice] <> null and [sellingprice] <= [mmr] * 10 and [sellingprice] >= [mmr] * 0.1),
+		
+		    // Brand spelling variants -> one name
+		    Alias = [#"ford truck" = "ford", #"ford tk" = "ford", #"chev truck" = "chevrolet", #"dodge tk" = "dodge", #"mazda tk" = "mazda", #"hyundai tk" = "hyundai", #"gmc truck" = "gmc", vw = "volkswagen", mercedes = "mercedes-benz", #"mercedes-b" = "mercedes-benz", landrover = "land rover"],
+		    Special = [bmw = "BMW", gmc = "GMC", mini = "MINI", fiat = "FIAT", hummer = "HUMMER", smart = "smart", #"mercedes-benz" = "Mercedes-Benz", #"rolls-royce" = "Rolls-Royce"],
+		    BrandName = (t as nullable text) as text =>
+		        if t = null then "Unknown" else
+		        let k = Text.Lower(Text.Trim(t)), a = Record.FieldOrDefault(Alias, k, k) in Record.FieldOrDefault(Special, a, Text.Proper(a)),
+		    AddBrand = Table.AddColumn(ValidPrice, "Brand", each BrandName([make]), type text),
+		    AddModel = Table.AddColumn(AddBrand, "Model", each if [model] = null then "Unknown" else Text.Trim([model]), type text),
+		    AddKey = Table.AddColumn(AddModel, "Vehicle Key", each [Brand] & "|" & Text.Lower([Model]), type text),
+		
+		    // 87 body spellings -> 9 body types
+		    BodyType = (t as nullable text) as text =>
+		        if t = null then "Unknown" else
+		        let b = Text.Lower(t), has = (s) => Text.Contains(b, s) in
+		            if has("cab") or has("supercrew") then "Pickup"
+		            else if has("minivan") then "Minivan"
+		            else if has("suv") then "SUV"
+		            else if has("sedan") then "Sedan"
+		            else if has("hatch") then "Hatchback"
+		            else if has("wagon") then "Wagon"
+		            else if has("convertible") then "Convertible"
+		            else if has("coupe") or has("koup") then "Coupe"
+		            else if has("van") then "Van"
+		            else "Unknown",
+		    AddBody = Table.AddColumn(AddKey, "Body Type", each BodyType([body]), type text),
+		    AddState = Table.AddColumn(AddBody, "State Code", each Text.Upper([state]), type text),
+		
+		    // Odometer 1 and 999,999 are placeholders, not readings -> band 0 (unknown)
+		    AddBand = Table.AddColumn(AddState, "Mileage Band Key", each
+		        if [odometer] = null or [odometer] <= 1 or [odometer] >= 999999 then 0
+		        else if [odometer] >= 120000 then 7
+		        else Number.IntegerDivide([odometer], 20000) + 1, Int64.Type)
+		in
+		    AddBand
+	lineageTag: 6e2f286f-b1f9-4a0e-9b49-49db097442cf
+
+	annotation PBI_ResultType = Table
+

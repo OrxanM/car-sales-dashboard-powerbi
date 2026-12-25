@@ -1,0 +1,7 @@
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+# Raw data is not included: download the CSV from Kaggle (see README)
+data/
+*.zip
+linkedin/
+*.pbix

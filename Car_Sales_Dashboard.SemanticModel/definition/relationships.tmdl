@@ -1,0 +1,16 @@
+relationship f507e426-9d53-5af2-a3e9-615d6aff0f00
+	fromColumn: Sales.'Vehicle Key'
+	toColumn: Vehicle.'Vehicle Key'
+
+relationship 5d05859b-6147-5bf7-b7cd-b43296c00c7a
+	fromColumn: Sales.'State Code'
+	toColumn: State.'State Code'
+
+relationship ef1ad9f7-6c6e-52a8-9efb-61d42e55f3e8
+	fromColumn: Sales.'Body Type'
+	toColumn: 'Body Type'.'Body Type'
+
+relationship 2e133b41-e349-5a6e-a4d3-efc2e5656c9d
+	fromColumn: Sales.'Mileage Band Key'
+	toColumn: 'Mileage Band'.'Mileage Band Key'
+

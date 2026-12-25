@@ -1,0 +1,42 @@
+/// 20,000-mile odometer bands
+table 'Mileage Band'
+	lineageTag: f304bed5-0eaa-40ed-92ee-5c4f83def7ae
+
+	column 'Mileage Band Key'
+		dataType: int64
+		isHidden
+		isKey
+		lineageTag: 4941da79-11c8-44e6-a9be-96f0d0527d94
+		summarizeBy: none
+		sourceColumn: Mileage Band Key
+
+	/// Odometer reading, thousand miles
+	column 'Mileage Band'
+		dataType: string
+		lineageTag: c35e9b4a-d2c7-4797-b041-62c17b2b1d32
+		summarizeBy: none
+		sourceColumn: Mileage Band
+		sortByColumn: 'Mileage Band Key'
+
+	partition 'Mileage Band' = m
+		mode: import
+		source =
+				let
+				    Source = #table(
+				        type table [Mileage Band Key = Int64.Type, Mileage Band = text],
+				        {
+				            {0, "Unknown"},
+				            {1, "0–20"},
+				            {2, "20–40"},
+				            {3, "40–60"},
+				            {4, "60–80"},
+				            {5, "80–100"},
+				            {6, "100–120"},
+				            {7, "120+"}
+				        }
+				    )
+				in
+				    Source
+
+	annotation PBI_ResultType = Table
+
